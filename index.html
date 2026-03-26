@@ -1111,7 +1111,7 @@
           I work with <strong>Unity, C#, Blender, and Maya</strong>, and I've shipped games for mobile (Android/iOS), PC/WebGL, and Mixed Reality (Meta Quest 3). I thrive in collaborative team environments and bring both technical and artistic sensibility to every project.
         </p>
         <div class="about-pills">
-          <span class="pill">Unity</span><span class="pill">C#</span><span class="pill">Blender</span><span class="pill">Maya</span><span class="pill">Game Design</span><span class="pill">Pre-Production</span><span class="pill">Mobile Dev</span><span class="pill">Mixed Reality</span>
+          <span class="pill">Unity</span><span class="pill">C#</span><span class="pill">Blender</span><span class="pill">Maya</span><span class="pill">Game Design</span><span class="pill">Pre-Production</span><span class="pill">Mixed Reality</span>
         </div>
       </div>
       <div class="about-cards reveal d2">
@@ -1224,7 +1224,6 @@
       <div class="sk-item reveal d3"><div class="sk-icon">🕹️</div><div><div class="sk-name">Game Design</div><div class="sk-cat">Mechanics & Systems</div></div></div>
       <div class="sk-item reveal d3"><div class="sk-icon">⬛</div><div><div class="sk-name">2D Games</div><div class="sk-cat">Sprites & Physics</div></div></div>
       <div class="sk-item reveal d4"><div class="sk-icon">🧊</div><div><div class="sk-name">3D Games</div><div class="sk-cat">Scenes & Rendering</div></div></div>
-      <div class="sk-item reveal d4"><div class="sk-icon">📱</div><div><div class="sk-name">Mobile Dev</div><div class="sk-cat">Android / iOS</div></div></div>
       <div class="sk-item reveal d1"><div class="sk-icon">🖼️</div><div><div class="sk-name">UI Systems</div><div class="sk-cat">Unity UI & Toolkit</div></div></div>
       <div class="sk-item reveal d2"><div class="sk-icon">✨</div><div><div class="sk-name">VFX Integration</div><div class="sk-cat">Particle Systems</div></div></div>
       <div class="sk-item reveal d3"><div class="sk-icon">🎨</div><div><div class="sk-name">Figma</div><div class="sk-cat">UI/UX Design</div></div></div>
@@ -1549,30 +1548,35 @@
   }, { threshold: 0.1 });
   document.querySelectorAll('.reveal').forEach(el => ro.observe(el));
 
-  // Store original iframe src values
+  // Set initial history state for main page so back works in one press
+  history.replaceState({ page: 'main' }, '', window.location.pathname + window.location.search);
+  console.log('Initial state set:', history.state);
+
+  // Store original iframe src values once, never change this object
   const iframeSrcs = {};
-  document.querySelectorAll('.detail-page iframe').forEach(iframe => {
-    const pageId = iframe.closest('.detail-page').id.replace('page-', '');
-    iframeSrcs[pageId] = iframe.src;
+  document.querySelectorAll('.detail-page').forEach(page => {
+    const id = page.id.replace('page-', '');
+    const iframe = page.querySelector('iframe');
+    if (iframe) iframeSrcs[id] = iframe.getAttribute('src');
   });
 
+  // Immediately blank all iframes on init so nothing loads until needed
+  document.querySelectorAll('.detail-page iframe').forEach(iframe => iframe.setAttribute('src', ''));
+
   function stopAllVideos() {
-    document.querySelectorAll('.detail-page iframe').forEach(iframe => {
-      iframe.src = '';
-    });
+    document.querySelectorAll('.detail-page iframe').forEach(iframe => iframe.setAttribute('src', ''));
   }
 
   function restoreVideo(id) {
     const page = document.getElementById('page-' + id);
     if (!page) return;
     const iframe = page.querySelector('iframe');
-    if (iframe && iframeSrcs[id]) {
-      iframe.src = iframeSrcs[id];
-    }
+    if (iframe && iframeSrcs[id]) iframe.setAttribute('src', iframeSrcs[id]);
   }
 
-  // PAGE ROUTING with History API
+  // PAGE ROUTING — only one pushState per project open
   function showProject(id) {
+    console.log('showProject called:', id, '| current state:', history.state);
     stopAllVideos();
     document.getElementById('mainPage').classList.add('hidden');
     document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
@@ -1580,19 +1584,22 @@
     restoreVideo(id);
     window.scrollTo(0, 0);
     history.pushState({ page: id }, '', '#project-' + id);
+    console.log('After pushState:', history.state, '| length:', history.length);
   }
 
   function showMain() {
+    console.log('showMain called');
     stopAllVideos();
     document.getElementById('mainPage').classList.remove('hidden');
     document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
     window.scrollTo(0, 0);
   }
 
-  // Handle browser back/forward buttons
+  // Handle browser back/forward — never pushState here, only respond
   window.addEventListener('popstate', e => {
-    if (e.state && e.state.page) {
-      stopAllVideos();
+    console.log('popstate fired:', e.state, '| length:', history.length);
+    stopAllVideos();
+    if (e.state && e.state.page && e.state.page !== 'main') {
       document.getElementById('mainPage').classList.add('hidden');
       document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
       document.getElementById('page-' + e.state.page).classList.add('active');
@@ -1612,6 +1619,7 @@
       if (page) {
         document.getElementById('mainPage').classList.add('hidden');
         page.classList.add('active');
+        restoreVideo(id);
       }
     }
   });
