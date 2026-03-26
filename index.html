@@ -1549,16 +1549,41 @@
   }, { threshold: 0.1 });
   document.querySelectorAll('.reveal').forEach(el => ro.observe(el));
 
+  // Store original iframe src values
+  const iframeSrcs = {};
+  document.querySelectorAll('.detail-page iframe').forEach(iframe => {
+    const pageId = iframe.closest('.detail-page').id.replace('page-', '');
+    iframeSrcs[pageId] = iframe.src;
+  });
+
+  function stopAllVideos() {
+    document.querySelectorAll('.detail-page iframe').forEach(iframe => {
+      iframe.src = '';
+    });
+  }
+
+  function restoreVideo(id) {
+    const page = document.getElementById('page-' + id);
+    if (!page) return;
+    const iframe = page.querySelector('iframe');
+    if (iframe && iframeSrcs[id]) {
+      iframe.src = iframeSrcs[id];
+    }
+  }
+
   // PAGE ROUTING with History API
   function showProject(id) {
+    stopAllVideos();
     document.getElementById('mainPage').classList.add('hidden');
     document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
     document.getElementById('page-' + id).classList.add('active');
+    restoreVideo(id);
     window.scrollTo(0, 0);
     history.pushState({ page: id }, '', '#project-' + id);
   }
 
   function showMain() {
+    stopAllVideos();
     document.getElementById('mainPage').classList.remove('hidden');
     document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
     window.scrollTo(0, 0);
@@ -1567,9 +1592,11 @@
   // Handle browser back/forward buttons
   window.addEventListener('popstate', e => {
     if (e.state && e.state.page) {
+      stopAllVideos();
       document.getElementById('mainPage').classList.add('hidden');
       document.querySelectorAll('.detail-page').forEach(p => p.classList.remove('active'));
       document.getElementById('page-' + e.state.page).classList.add('active');
+      restoreVideo(e.state.page);
       window.scrollTo(0, 0);
     } else {
       showMain();
